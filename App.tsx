@@ -5,6 +5,68 @@ import { BookOpen, Trophy, Sparkles, Wind, ChevronLeft, CheckCircle2, Star, Filt
 import { GAMES_DATA } from './constants';
 import { Game, GameCategory, UserProgress, GameType } from './types';
 
+// --- CURSOR FOLLOWER ---
+
+const CursorFollower: React.FC = () => {
+  const followerRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isVisible, setIsVisible] = useState(false);
+  const mousePos = useRef({ x: 0, y: 0 });
+  const followerPos = useRef({ x: 0, y: 0 });
+  const animationFrameId = useRef<number>();
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      mousePos.current = { x: e.clientX, y: e.clientY };
+      setIsVisible(true);
+    };
+
+    const handleMouseLeave = () => {
+      setIsVisible(false);
+    };
+
+    const animate = () => {
+      const dx = mousePos.current.x - followerPos.current.x;
+      const dy = mousePos.current.y - followerPos.current.y;
+      
+      followerPos.current.x += dx * 0.15;
+      followerPos.current.y += dy * 0.15;
+      
+      setPosition({ x: followerPos.current.x, y: followerPos.current.y });
+      animationFrameId.current = requestAnimationFrame(animate);
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseleave', handleMouseLeave);
+    animationFrameId.current = requestAnimationFrame(animate);
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+      if (animationFrameId.current) {
+        cancelAnimationFrame(animationFrameId.current);
+      }
+    };
+  }, []);
+
+  return (
+    <div
+      ref={followerRef}
+      className={`fixed pointer-events-none z-30 transition-opacity duration-300 ${isVisible ? 'opacity-100' : 'opacity-0'}`}
+      style={{
+        width: '30px',
+        height: '30px',
+        left: `${position.x - 15}px`,
+        top: `${position.y - 15}px`,
+      }}
+    >
+      <div className="w-full h-full rounded-full border-2 border-indigo-400 opacity-70" />
+      <div className="absolute inset-1 rounded-full border border-indigo-300 opacity-50" />
+      <div className="absolute inset-2 rounded-full bg-indigo-400 opacity-20" />
+    </div>
+  );
+};
+
 // --- UTILS & AUDIO ---
 
 const playFireworkSound = () => {
@@ -142,27 +204,67 @@ const FireworksOverlay: React.FC = () => {
   return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-40" />;
 };
 
-const Header: React.FC = () => (
-  <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 py-4 px-6 flex justify-between items-center">
-    <Link to="/" className="flex items-center gap-2 group">
-      <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-200 group-hover:scale-110 transition-transform">
-        <Wind size={24} />
+const Header: React.FC = () => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 py-4 px-4 md:px-6">
+      <div className="flex justify-between items-center">
+        <Link to="/" className="flex items-center gap-2 group" onClick={() => setMobileMenuOpen(false)}>
+          <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-200 group-hover:scale-110 transition-transform">
+            <Wind size={24} />
+          </div>
+          <div className="hidden sm:block">
+            <h1 className="font-serif text-2xl font-bold text-slate-800 leading-tight">ZenLinguist</h1>
+            <p className="text-xs text-slate-500 font-medium tracking-wide uppercase">Relax & Learn</p>
+          </div>
+        </Link>
+
+        {/* Desktop Navigation */}
+        <nav className="hidden md:flex items-center gap-6">
+          <Link to="/" className="text-slate-600 hover:text-indigo-600 font-medium transition-colors">Games</Link>
+          <div className="h-6 w-px bg-slate-200" />
+          <div className="flex items-center gap-2 text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-100">
+            <Star size={18} fill="currentColor" />
+            <span className="font-bold">5,240</span>
+          </div>
+        </nav>
+
+        {/* Mobile Menu Button */}
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="md:hidden p-2 text-slate-600 hover:text-indigo-600 transition-colors"
+          aria-label="Toggle menu"
+        >
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            {mobileMenuOpen ? (
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            ) : (
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            )}
+          </svg>
+        </button>
       </div>
-      <div>
-        <h1 className="font-serif text-2xl font-bold text-slate-800 leading-tight">ZenLinguist</h1>
-        <p className="text-xs text-slate-500 font-medium tracking-wide uppercase">Relax & Learn</p>
-      </div>
-    </Link>
-    <nav className="flex items-center gap-6">
-      <Link to="/" className="text-slate-600 hover:text-indigo-600 font-medium transition-colors">Games</Link>
-      <div className="h-6 w-px bg-slate-200" />
-      <div className="flex items-center gap-2 text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-100">
-        <Star size={18} fill="currentColor" />
-        <span className="font-bold">5,240</span>
-      </div>
-    </nav>
-  </header>
-);
+
+      {/* Mobile Navigation */}
+      {mobileMenuOpen && (
+        <nav className="md:hidden mt-4 pt-4 px-2 border-t border-slate-200 space-y-4">
+          <Link
+            to="/"
+            className="block text-slate-600 hover:text-indigo-600 font-medium transition-colors py-3 px-3 rounded-lg hover:bg-slate-50 text-base"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Games
+          </Link>
+          <div className="flex items-center justify-between sm:justify-start gap-2 text-amber-600 bg-amber-50 px-4 py-3 rounded-full border border-amber-100 w-full sm:w-fit">
+            <Star size={16} sm:size={18} fill="currentColor" />
+            <span className="font-bold text-sm sm:text-base">5,240</span>
+          </div>
+        </nav>
+      )}
+    </header>
+  );
+};
 
 const Footer: React.FC = () => (
   <footer className="bg-slate-50 border-t border-slate-200 py-12 px-6">
@@ -441,20 +543,20 @@ const GamePlayer: React.FC = () => {
          <div className="absolute bottom-20 right-10 w-96 h-96 bg-indigo-200 rounded-full blur-3xl animate-pulse delay-1000" />
       </div>
 
-      <header className="relative z-10 flex justify-between items-center mb-12">
+      <header className="relative z-10 flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4 mb-8 sm:mb-12 px-2 sm:px-0">
         <button 
           onClick={() => navigate('/')}
-          className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-medium transition-colors bg-white/50 backdrop-blur-sm px-4 py-2 rounded-full border border-white/50"
+          className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-medium transition-all duration-300 bg-white/50 backdrop-blur-sm px-3 sm:px-4 py-2 rounded-full border border-white/50 hover:bg-white/70 text-sm sm:text-base w-full sm:w-auto justify-center sm:justify-start"
         >
-          <ChevronLeft size={20} />
-          Back to Meadow
+          <ChevronLeft size={18} className="sm:w-5 sm:h-5" />
+          <span className="truncate">Back to Meadow</span>
         </button>
-        <div className="bg-white/50 backdrop-blur-sm px-6 py-2 rounded-full border border-white/50 flex items-center gap-4">
-           <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-           <span className="text-slate-700 font-bold font-serif tracking-widest">{game.title}</span>
+        <div className="bg-white/50 backdrop-blur-sm px-4 sm:px-6 py-2 rounded-full border border-white/50 flex items-center gap-3 hover:bg-white/70 transition-all duration-300 flex-shrink-0">
+           <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+           <span className="text-slate-700 font-bold font-serif tracking-widest text-sm sm:text-base truncate max-w-xs">{game.title}</span>
         </div>
-        <div className="text-slate-600 font-bold bg-white/50 px-4 py-2 rounded-full">
-          Score: {score}
+        <div className="text-slate-600 font-bold bg-white/50 px-3 sm:px-4 py-2 rounded-full hover:bg-white/70 transition-all duration-300 text-sm sm:text-base">
+          Score: <span className="text-indigo-600">{score}</span>
         </div>
       </header>
 
@@ -472,7 +574,7 @@ const GamePlayer: React.FC = () => {
             </p>
             <button 
               onClick={handleBeginExperience}
-              className="px-12 py-5 bg-indigo-600 text-white rounded-full font-bold text-xl shadow-2xl shadow-indigo-200 hover:scale-105 active:scale-95 transition-all"
+              className="px-6 md:px-12 py-3 md:py-5 bg-indigo-600 text-white rounded-full font-bold text-lg md:text-xl shadow-2xl shadow-indigo-200 hover:scale-105 active:scale-95 transition-all w-full sm:w-auto"
             >
               Begin Experience
             </button>
@@ -550,11 +652,55 @@ const GamePlayer: React.FC = () => {
           0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
           40% { transform: scale(1); opacity: 1; }
         }
+        @keyframes cursor-glow {
+          0%, 100% { box-shadow: 0 0 8px 2px rgba(99, 102, 241, 0.6), 0 0 12px 4px rgba(99, 102, 241, 0.3); }
+          50% { box-shadow: 0 0 12px 3px rgba(99, 102, 241, 0.8), 0 0 18px 6px rgba(99, 102, 241, 0.4); }
+        }
+        @keyframes cursor-trail {
+          0% { opacity: 1; transform: scale(1); }
+          100% { opacity: 0; transform: scale(0); }
+        }
+        * {
+          cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgb(99, 102, 241)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l10 10M4 4l0 8.5a3 3 0 0 0 3 3h11"/></svg>') 4 4, auto;
+        }
+        a, button, [role="button"] {
+          cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="rgb(99, 102, 241)"><circle cx="12" cy="12" r="8"/></svg>') 12 12, pointer;
+          transition: all 0.3s ease;
+        }
+        input, textarea, select {
+          cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgb(99, 102, 241)" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></polyline></svg>') 12 12, text;
+        }
         .animate-bounce-short {
           animation: bounce-short 2s infinite ease-in-out;
         }
         .animate-loader-bounce {
           animation: loader-bounce 1.4s infinite ease-in-out both;
+        }
+        /* Cursor glow effect on focus */
+        button:focus, a:focus, input:focus {
+          outline: none;
+          box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        /* Smooth button animations */
+        button {
+          position: relative;
+          overflow: hidden;
+        }
+        button::before {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 0;
+          height: 0;
+          border-radius: 50%;
+          background: rgba(255, 255, 255, 0.3);
+          transform: translate(-50%, -50%);
+          transition: width 0.6s, height 0.6s;
+        }
+        button:active::before {
+          width: 300px;
+          height: 300px;
         }
       `}</style>
     </div>
@@ -566,6 +712,7 @@ const GamePlayer: React.FC = () => {
 const App: React.FC = () => {
   return (
     <Router>
+      <CursorFollower />
       <div className="flex flex-col min-h-screen">
         <Header />
         <main className="flex-grow">
